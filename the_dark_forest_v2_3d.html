@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#050a08">
+<title>THE DARK FOREST: LAST ROAD</title>
+<style>
+:root{--fg:#e6eee8;--muted:#a9b8ae;--line:#71817688;--panel:#07120edb;--accent:#b6d6c0}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030705;color:var(--fg);font-family:system-ui,-apple-system,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 12px)}
+#brand{position:absolute;left:18px;top:calc(env(safe-area-inset-top) + 12px);font-weight:900;letter-spacing:3px;font-size:clamp(12px,2vw,17px);text-shadow:0 2px 8px #000}
+#objective{position:absolute;left:18px;top:calc(env(safe-area-inset-top) + 42px);max-width:48vw;color:#c0cec4;font-size:clamp(10px,1.7vw,14px);letter-spacing:1px;text-shadow:0 2px 8px #000}
+#status{position:absolute;right:16px;top:calc(env(safe-area-inset-top) + 10px);border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:9px 13px;font-size:12px;letter-spacing:1px}
+#hint{position:absolute;left:18px;bottom:calc(env(safe-area-inset-bottom) + 20px);max-width:44vw;color:#c3d0c7;font-size:11px;line-height:1.55;text-shadow:0 2px 8px #000}
+#controls{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);display:flex;align-items:flex-end;gap:12px;pointer-events:auto}
+#stick{width:clamp(92px,18vw,142px);height:clamp(92px,18vw,142px);border:1px solid #b5c7b477;border-radius:50%;background:#07110b99;position:relative;touch-action:none}
+#nub{position:absolute;width:39%;height:39%;left:30.5%;top:30.5%;border-radius:50%;background:#a7b9ad88;border:1px solid #e0eee477}
+#buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{pointer-events:auto;color:var(--fg);background:#08150fe8;border:1px solid #9aafa088;border-radius:13px;padding:11px 12px;min-width:72px;min-height:45px;font-size:11px;font-weight:800;letter-spacing:1px}
+button:active{background:#294536}
+#lookzone{position:absolute;right:0;top:18%;width:56%;height:55%;pointer-events:auto}
+#start,#ending,#pause{position:fixed;inset:0;z-index:5;background:radial-gradient(ellipse at center,#17231d 0%,#030705 75%);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+#start .card,#ending .card,#pause .card{max-width:540px;width:100%;background:#07110fe8;border:1px solid #9ab0a066;border-radius:20px;padding:26px 22px;box-shadow:0 18px 80px #000}
+h1{font-size:clamp(23px,5vw,38px);letter-spacing:4px;margin:0 0 8px}
+.sub{color:#b7c6bc;font-size:13px;line-height:1.7;margin:12px 0 20px}
+.primary{background:#d9e8dc;color:#07110c;border:0;padding:14px 22px;font-size:13px}
+#cinema{position:fixed;inset:0;z-index:4;display:none;align-items:flex-end;justify-content:center;padding:8vh 7vw 12vh;background:linear-gradient(0deg,#020403dd,transparent 65%);pointer-events:none}
+#dialog{font-size:clamp(15px,3vw,21px);font-weight:650;letter-spacing:.3px;text-shadow:0 2px 10px #000;max-width:760px;text-align:center}
+#blackout{position:fixed;inset:0;background:#000;z-index:6;opacity:0;pointer-events:none;transition:opacity 1s}
+#rotate{display:none;position:fixed;z-index:8;inset:0;background:#050907;color:#fff;align-items:center;justify-content:center;text-align:center;padding:30px}
+@media(orientation:portrait){#rotate{display:flex}#hud{opacity:.25}}
+@media(orientation:landscape) and (max-height:430px){#controls{right:10px;bottom:8px;gap:8px}#stick{width:92px;height:92px}button{min-height:38px;padding:7px 9px}#hint{bottom:10px}#buttons{gap:5px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div id="brand">THE DARK FOREST <span style="color:#9fb5a4">/ LAST ROAD</span></div>
+ <div id="objective">ӨВӨРХАНГАЙ → УЛААНБААТАР · МАШИН ЭВДЭРЛЭЭ</div>
+ <div id="status">🔦 100% &nbsp; | &nbsp; ЭД ЗҮЙЛ 0/3</div>
+ <div id="hint">ЗҮҮН ТАЛ: зорилго · эд зүйлс<br>БАРУУН ТАЛ: хөдөлгөөн · харах · үйлдэл</div>
+ <div id="lookzone" aria-label="харах"></div>
+ <div id="controls">
+  <div id="stick"><div id="nub"></div></div>
+  <div id="buttons">
+   <button id="light">🔦 ГЭРЭЛ</button><button id="run">🏃 ГҮЙХ</button>
+   <button id="crouch">▽ БӨХИЙХ</button><button id="use">✋ АШИГЛАХ</button>
+   <button id="hide">▣ НУУГДАХ</button><button id="sound">♫ ДУУ: OFF</button>
+  </div>
+ </div>
+</div>
+<div id="cinema"><div id="dialog"></div></div>
+<div id="start"><div class="card">
+ <h1>THE DARK FOREST</h1><div style="letter-spacing:5px;color:#a9bcae;font-size:12px">LAST ROAD · 3D STORY PROTOTYPE</div>
+ <p class="sub">Өвөрхангайгаас Улаанбаатар руу буцаж явсан дөрвөн найзын машин шөнө зам дээр эвдэрнэ. Сүлжээ тасарч, ой дундаас үл мэдэгдэх чимээ сонсогдоно.<br><br><b>Зорилго:</b> Машины 3 эд ангийг олж, замаа үргэлжлүүл.</p>
+ <button class="primary" id="begin">КИНОГ ЭХЛҮҮЛЭХ</button>
+ <p class="sub" style="font-size:10px;margin-bottom:0">iPhone: хэвтээ байрлалд тоглоно · Дууг эхлүүлэхийн тулд тоглоом дотор асаана</p>
+ </div></div>
+<div id="ending" style="display:none"><div class="card"><h1>ЗАМ НЭЭГДЛЭЭ</h1><p class="sub">Машин аслаа. Алсад Улаанбаатарын гэрэл харагдана... Гэхдээ арын суудалд хэн нэгэн байна.</p><button class="primary" onclick="location.reload()">ДАХИН ТОГЛОХ</button></div></div>
+<div id="rotate">📱<br><br>Утсаа хэвтээ байрлалд эргүүлээрэй.</div>
+<div id="blackout"></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const root=document.getElementById('game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x07100d);scene.fog=new THREE.FogExp2(0x07100d,.027);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,180);camera.position.set(0,1.65,5);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x9ab7a5,0x10130e,1.15));
+const moon=new THREE.DirectionalLight(0x9bb8a7,.55);moon.position.set(-8,15,5);scene.add(moon);
+const flashlight=new THREE.SpotLight(0xddebdc,35,27,Math.PI/7,.5,1.5);camera.add(flashlight);flashlight.position.set(0,0,0);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);scene.add(camera);
+const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const groundMat=mat(0x111b13),roadMat=mat(0x202622),treeMat=mat(0x07100b),trunkMat=mat(0x211d16),metal=mat(0x252d2b,.55),red=mat(0x781d25,.7),tire=mat(0x090b0a),pale=mat(0x9ca99e);
+function box(w,h,d,m,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);scene.add(o);return o}
+function cone(r,h,m,x,y,z){let o=new THREE.Mesh(new THREE.ConeGeometry(r,h,6),m);o.position.set(x,y,z);scene.add(o);return o}
+box(180,.2,180,groundMat,0,-.2,0);box(8,.08,180,roadMat,0,-.08,-55);
+for(let i=0;i<100;i++){let x=(Math.random()-.5)*90,z=-Math.random()*145-4;if(Math.abs(x)<6)x+=Math.sign(x||1)* (8+Math.random()*8);let h=5+Math.random()*7;box(.45,h*.45,.45,trunkMat,x,h*.225,z);cone(2+Math.random()*1.6,h*.65,treeMat,x,h*.75,z);cone(1.45,h*.5,treeMat,x,h*1.15,z)}
+// roadside reflector posts
+for(let z=-8;z>-150;z-=10){box(.12,1.1,.12,mat(0x505b50),-4.3,.5,z);box(.18,.12,.12,mat(0xbac9bd),-4.3,1,z)}
+// broken car at roadside
+const car=new THREE.Group();scene.add(car);car.position.set(2.5,0,-8);
+let body=new THREE.Mesh(new THREE.BoxGeometry(2.5,.65,4.2),red);body.position.y=.85;car.add(body);
+let cabin=new THREE.Mesh(new THREE.BoxGeometry(2.05,.85,2.1),metal);cabin.position.set(0,1.55,-.15);car.add(cabin);
+for(let x of [-1.12,1.12])for(let z of [-1.35,1.35]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,12),tire);w.rotation.z=Math.PI/2;w.position.set(x,.42,z);car.add(w)}
+// faint cabin windows
+let glass=mat(0x172d2b,.2);let win=new THREE.Mesh(new THREE.BoxGeometry(2.08,.55,1.9),glass);win.position.set(0,1.58,-.15);car.add(win);
+// collectible objects
+const items=[];function item(x,z,color){let g=new THREE.Group();g.position.set(x,.6,z);scene.add(g);let a=new THREE.Mesh(new THREE.BoxGeometry(.42,.28,.28),mat(color));g.add(a);let glow=new THREE.PointLight(color,1.5,4);g.add(glow);items.push({g,got:false})}
+item(-5,-18,0xc5b47a);item(6,-34,0x9ba8a1);item(-7,-49,0xc5b47a);
+// generator and exit beacon
+box(1.2,1.4,.9,metal,4,.7,-55);let genLight=new THREE.PointLight(0x94cba4,2,8);genLight.position.set(4,2,-55);scene.add(genLight);
+let beacon=new THREE.PointLight(0xd8e5bd,2,14);beacon.position.set(0,4,-85);scene.add(beacon);
+// non-graphic stylized crawler monster, animated limbs/head
+const monster=new THREE.Group();scene.add(monster);monster.position.set(-10,0,-37);
+const flesh=mat(0x747d72),dark=mat(0x202520),eye= new THREE.MeshBasicMaterial({color:0xc8e3c8});
+function limb(parent,a,b,r1,r2,m){let dir=new THREE.Vector3().subVectors(b,a),mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,dir.length(),7),m);mesh.position.copy(a).add(b).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());parent.add(mesh);return mesh}
+let torso=new THREE.Mesh(new THREE.SphereGeometry(.52,9,7),flesh);torso.scale.set(1.3,.75,1.5);torso.position.set(0,1.05,0);monster.add(torso);
+let head=new THREE.Mesh(new THREE.SphereGeometry(.34,9,7),flesh);head.position.set(0,1.22,-.75);monster.add(head);
+let jaw=new THREE.Mesh(new THREE.ConeGeometry(.23,.35,7),dark);jaw.rotation.x=Math.PI; jaw.position.set(0,1.0,-.98);monster.add(jaw);
+for(let s of [-1,1]){let e=new THREE.Mesh(new THREE.SphereGeometry(.055,6,6),eye);e.position.set(s*.13,1.28,-1.04);monster.add(e)}
+let limbs=[];for(let s of [-1,1]){limbs.push(limb(monster,new THREE.Vector3(s*.38,1,0),new THREE.Vector3(s*.8,.18,-.7),.17,.09,flesh));limbs.push(limb(monster,new THREE.Vector3(s*.35,.95,.35),new THREE.Vector3(s*.85,.15,1.05),.16,.08,flesh))}
+monster.visible=false;
+const colliders=[{x:2.5,z:-8,r:2.6},{x:4,z:-55,r:1.4}];
+let player={x:0,z:2,yaw:0,pitch:0},joy={x:0,y:0},drag=null,started=false,flash=true,sprinting=false,crouched=false,hidden=false,got=0,monsterActive=false,won=false;
+function wall(x,z){if(Math.abs(x)>43||z>8||z< -130)return true;for(let c of colliders)if(Math.hypot(x-c.x,z-c.z)<c.r)return true;return false}
+function say(t){document.getElementById('objective').textContent=t}
+function updateStatus(){document.getElementById('status').textContent=`🔦 ${flash?100:0}%  |  ЭД ЗҮЙЛ ${got}/3`}
+let audio=null,master=null,sound=false;
+function audioOn(){try{let AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio??=new AC();audio.resume();if(!master){master=audio.createGain();master.gain.value=.15;master.connect(audio.destination);let osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.value=47;gain.gain.value=.06;osc.connect(gain);gain.connect(master);osc.start();let n=audio.createBufferSource(),b=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;n.buffer=b;n.loop=true;let f=audio.createBiquadFilter();f.type='lowpass';f.frequency.value=360;let ng=audio.createGain();ng.gain.value=.12;n.connect(f);f.connect(ng);ng.connect(master);n.start()}sound=true;document.getElementById('sound').textContent='♫ ДУУ: ON'}catch(e){}}
+function tone(freq,dur,vol=.04,type='sine'){if(!sound||!audio)return;let o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.connect(g);g.connect(master);o.start();o.stop(audio.currentTime+dur)}
+function cinematic(lines,done){let el=document.getElementById('cinema'),d=document.getElementById('dialog'),i=0;el.style.display='flex';function next(){if(i>=lines.length){el.style.display='none';done?.();return}d.textContent=lines[i++];tone(100,.5,.02);setTimeout(next,3100)}next()}
+document.getElementById('begin').onclick=()=>{document.getElementById('start').style.display='none';audioOn();cinematic(['ӨВӨРХАНГАЙ · 22:47','“Улаанбаатарт өглөө гэхэд оччихно доо.”','Радиогоор намуухан хөгжим эгшиглэнэ. Найзууд инээлдэнэ.','ГЭНЭТ — ХӨДӨЛГҮҮР ТАСАРЛАА.','Машин замын хажууд зогсов. Утасны сүлжээ алга.','“Би ойрхон гэрэл харлаа... та нар хүлээж бай.”'],()=>{started=true;monster.visible=true;monsterActive=true;say('ЗОРИЛГО: Машины сэлбэг 3 ширхэгийг ол');})};
+document.getElementById('light').onclick=()=>{flash=!flash;flashlight.intensity=flash?35:0;updateStatus()};
+document.getElementById('run').onpointerdown=()=>sprinting=true;document.getElementById('run').onpointerup=()=>sprinting=false;document.getElementById('run').onpointerleave=()=>sprinting=false;
+document.getElementById('crouch').onclick=()=>{crouched=!crouched;document.getElementById('crouch').textContent=crouched?'▽ БОСОХ':'▽ БӨХИЙХ'};
+document.getElementById('hide').onclick=()=>{hidden=!hidden;document.getElementById('hide').textContent=hidden?'▣ ГАРАХ':'▣ НУУГДАХ';say(hidden?'ЧИ МАШИН ДОТОР НУУГДЛАА':'ЧИ МАШИНААС ГАРЛАА')};
+document.getElementById('sound').onclick=()=>{if(sound){sound=false;if(master)master.gain.setTargetAtTime(0,audio.currentTime,.1);document.getElementById('sound').textContent='♫ ДУУ: OFF'}else audioOn()};
+document.getElementById('stick').addEventListener('pointerdown',e=>{e.preventDefault();document.getElementById('stick').setPointerCapture(e.pointerId);joy.active=true;moveStick(e)});
+document.getElementById('stick').addEventListener('pointermove',e=>{if(joy.active)moveStick(e)});
+function moveStick(e){let r=document.getElementById('stick').getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=r.width*.34;if(len>max){dx*=max/len;dy*=max/len}joy.x=dx/max;joy.y=dy/max;let n=document.getElementById('nub');n.style.transform=`translate(${dx}px,${dy}px)`}
+function stopStick(){joy.active=false;joy.x=joy.y=0;document.getElementById('nub').style.transform=''}
+document.getElementById('stick').addEventListener('pointerup',stopStick);document.getElementById('stick').addEventListener('pointercancel',stopStick);
+let look=document.getElementById('lookzone');look.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};look.setPointerCapture(e.pointerId)});look.addEventListener('pointermove',e=>{if(!drag)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;player.yaw-=dx*.004;player.pitch=Math.max(-.7,Math.min(.65,player.pitch-dy*.003));drag={x:e.clientX,y:e.clientY}});look.addEventListener('pointerup',()=>drag=null);look.addEventListener('pointercancel',()=>drag=null);
+document.getElementById('use').onclick=()=>{let nearest=null,dist=99;for(let it of items)if(!it.got){let d=Math.hypot(player.x-it.g.position.x,player.z-it.g.position.z);if(d<dist){dist=d;nearest=it}}if(nearest&&dist<3.2){nearest.got=true;nearest.g.visible=false;got++;tone(620,.16,.05);updateStatus();say(`СЭЛБЭГ ОЛДЛОО · ${got}/3`);if(got===3)say('БҮХ СЭЛБЭГ БЭЛЭН · ГЕНЕРАТОРЫН ХАЖУУД ОЧ');}else if(Math.hypot(player.x-4,player.z+55)<4&&got===3){won=true;document.getElementById('ending').style.display='flex'}else say('ОЙРХОН АШИГЛАХ ЗҮЙЛ АЛГА')};
+let clock=new THREE.Clock(),time=0,lastStep=0;
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.05);time+=dt;
+if(started&&!won&&!hidden){let speed=(sprinting?5.2:crouched?1.25:2.6)*dt;let f=-joy.y*speed,side=joy.x*speed;let nx=player.x+Math.sin(player.yaw)*f+Math.cos(player.yaw)*side,nz=player.z-Math.cos(player.yaw)*f+Math.sin(player.yaw)*side;if(!wall(nx,player.z))player.x=nx;if(!wall(player.x,nz))player.z=nz;if(Math.abs(f)+Math.abs(side)>.002&&time-lastStep>(sprinting?.32:.55)){tone(75+Math.random()*25,.07,.018,'triangle');lastStep=time}}
+camera.position.set(player.x,1.62+(crouched?-.42:0),player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+for(let i=0;i<items.length;i++)if(!items[i].got){items[i].g.rotation.y+=dt;items[i].g.position.y=.6+Math.sin(time*2+i)*.1}
+if(monsterActive){let dx=player.x-monster.position.x,dz=player.z-monster.position.z,d=Math.hypot(dx,dz);if(d>5){monster.position.x+=dx/d*dt*.7;monster.position.z+=dz/d*dt*.7}else{monster.position.x+=Math.sin(time*1.4)*dt*.22;monster.position.z+=Math.cos(time)*dt*.22}monster.rotation.y=Math.atan2(dx,dz);torso.position.y=1.03+Math.sin(time*7)*.035;head.rotation.x=Math.sin(time*3)*.09;limbs.forEach((l,i)=>{l.rotation.x=Math.sin(time*7+i*Math.PI)*.12});if(d<10&&sound&&Math.floor(time*2)%5===0)tone(48,.35,.012);if(d<1.35&&!hidden){document.getElementById('blackout').style.opacity='.92';setTimeout(()=>location.reload(),1100)}}
+renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
