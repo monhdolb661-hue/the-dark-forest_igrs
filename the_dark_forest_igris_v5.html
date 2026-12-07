@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#050a08">
+<title>THE DARK FOREST: LAST ROAD — IGRIS</title>
+<style>
+:root{--fg:#e8eee9;--muted:#aab8ad;--panel:rgba(5,13,10,.88);--line:#8fa69a77;--accent:#b7d5bf}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020604;color:var(--fg);font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none}.top{position:absolute;top:env(safe-area-inset-top,8px);left:16px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.brand{font-weight:900;letter-spacing:3px;font-size:clamp(12px,3vw,18px);text-shadow:0 2px 8px #000}.objective{font-size:12px;color:#c2d0c6;margin-top:5px;max-width:60vw;line-height:1.35}.status{border:1px solid var(--line);border-radius:14px;background:#07120edb;padding:8px 10px;font-size:12px;white-space:nowrap}.bottomHint{position:absolute;left:16px;bottom:calc(env(safe-area-inset-bottom,8px) + 12px);font-size:12px;color:#d0ddd3;text-shadow:0 2px 5px #000;max-width:52vw}
+#controls{position:fixed;inset:0;pointer-events:none}.joystick{position:absolute;left:18px;bottom:calc(env(safe-area-inset-bottom,8px) + 18px);width:132px;height:132px;border:1px solid #c3d4c077;border-radius:50%;background:#06100c88;pointer-events:auto;touch-action:none}.stick{position:absolute;width:48px;height:48px;left:41px;top:41px;border-radius:50%;background:#c2d2c588;border:2px solid #e5eee5aa;box-shadow:0 0 18px #c5e5ce33}
+.actions{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom,8px) + 18px);display:grid;grid-template-columns:repeat(2,minmax(76px,104px));gap:7px;pointer-events:auto}.actions button,.menuBtn{border:1px solid #a9c2b477;background:#07140fe8;color:#e7f0e8;border-radius:16px;padding:12px 7px;font-weight:800;letter-spacing:1px;font-size:11px;min-height:48px;touch-action:manipulation}.actions button:active,.menuBtn:active{background:#294438}.actions .wide{grid-column:span 2}.lookArea{position:absolute;right:0;top:15%;width:58%;height:48%;pointer-events:auto;touch-action:none}
+#prompt{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);padding:10px 14px;background:#06100ddd;border:1px solid #a8c1b177;border-radius:12px;font-size:13px;text-align:center;max-width:80vw;display:none}
+#overlay{position:fixed;inset:0;background:radial-gradient(ellipse at center,#14221acc,#020604f2);display:flex;align-items:center;justify-content:center;padding:18px;z-index:5}
+.panel{width:min(560px,100%);max-height:90dvh;overflow:auto;background:rgba(4,12,9,.94);border:1px solid #a4c2ad55;border-radius:22px;padding:22px;box-shadow:0 20px 80px #000b}.panel h1{font-size:clamp(23px,6vw,38px);letter-spacing:3px;margin:0 0 8px}.panel p{color:#c0cec4;line-height:1.5;font-size:14px}.storyBox{border:1px solid #8fa69a55;background:linear-gradient(145deg,#102018dd,#07100bdd);border-radius:15px;padding:13px 15px;margin:13px 0}.storyBox h3{font-size:12px;letter-spacing:2px;color:#b9d4c0;margin:0 0 7px}.storyBox p{margin:6px 0;font-size:13px}.storyBox ul{margin:7px 0 2px;padding-left:19px;color:#c0cec4;font-size:13px;line-height:1.65}.panel button{width:100%;padding:14px;margin-top:9px;border:1px solid #a9c2b477;border-radius:13px;background:#172a20;color:#f1f5f1;font-weight:800;font-size:14px}.panel button.primary{background:#d8e7dc;color:#08110c}.setting{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin:13px 0;font-size:14px}.setting input{grid-column:1/3;width:100%}.setting select{background:#14251d;color:white;border:1px solid #789080;padding:7px;border-radius:8px}.hidden{display:none!important}.sub{color:#93a99a;font-size:12px}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4;transition:opacity 1.2s}
+@media(min-width:700px){.joystick{width:150px;height:150px}.stick{left:49px;top:49px}.actions{grid-template-columns:repeat(2,120px)}.actions button{font-size:13px}.lookArea{width:62%}}
+</style>
+</head>
+<body>
+<div id="hud">
+ <div class="top"><div><div class="brand">THE DARK FOREST <span style="color:#91a99a">/ LAST ROAD</span></div><div class="objective" id="objective">ӨВӨРХАНГАЙ → УЛААНБААТАР · МАШИН ЭВДЭРЛЭЭ</div></div><div class="status" id="status">🔦 100%　|　ЭД ЗҮЙЛ 0/6</div></div>
+ <div class="bottomHint" id="hint">ЗҮҮН ТАЛ: ХӨДӨЛГӨӨН · БАРУУН ТАЛ: ХАРАХ / ҮЙЛДЭЛ</div><div id="prompt"></div>
+</div>
+<div id="controls" class="hidden">
+ <div class="joystick" id="joy"><div class="stick" id="stick"></div></div>
+ <div class="lookArea" id="look"></div>
+ <div class="actions">
+  <button id="flash">🔦 ГЭРЭЛ</button><button id="run">🏃 ГҮЙХ</button>
+  <button id="crouch">▿ БӨХИЙХ</button><button id="use">✋ АШИГЛАХ</button>
+  <button id="hide">▣ НУУГДАХ</button><button id="settings">⚙ ТОХИРГОО</button>
+  <button id="sound" class="wide">♫ ДУУ: ON</button>
+ </div>
+</div>
+<div id="overlay"><div class="panel" id="titlePanel">
+ <div class="sub">IGRIS STUDIO PRESENTS</div><h1>THE DARK FOREST</h1><h2 style="margin:0;color:#9eb5a4;letter-spacing:4px">LAST ROAD</h2>
+ <div class="storyBox"><h3>HOW TO PLAY / ТОГЛОХ ЗААВАР</h3>
+ <ul>
+  <li>Зүүн талын joystick — урагш, хойш болон хажуу тийш хөдөлнө.</li>
+  <li>Баруун талын дэлгэц — камераа эргүүлж орчноо харна.</li>
+  <li>ГЭРЭЛ — гар чийдэнгээ асааж, унтраана.</li>
+  <li>ГҮЙХ / БӨХИЙХ — хөдөлгөөний хурдаа өөрчилнө.</li>
+  <li>АШИГЛАХ — ойр байгаа эд зүйл авах, хаалга болон машинтай харилцах.</li>
+  <li>НУУГДАХ — ойр байгаа нуугдах газарт орно.</li>
+ </ul></div>
+ <p class="sub">Чихэвчээр тоглоорой. Мангасын чимээ, алхам, салхи болон орчны дуу чимээ таныг аюулаас сэрэмжлүүлнэ.</p>
+ <button class="primary" id="start">▶ ТОГЛООМ ЭХЛҮҮЛЭХ</button><button id="openSettings">⚙ ТОХИРГОО</button>
+ <div class="sub" style="margin-top:12px">Нэг тоглогчийн playable хувилбар · iPhone / Mobile Safari</div>
+ </div>
+ <div class="panel hidden" id="settingsPanel"><h1>ТОХИРГОО</h1>
+ <div class="setting"><label for="quality">График чанар</label><select id="quality"><option value="low">Бага</option><option value="medium" selected>Дунд</option><option value="high">Өндөр</option></select></div>
+ <div class="setting"><label for="sensitivity">Харах мэдрэмж</label><span id="sensVal">1.0×</span><input id="sensitivity" type="range" min=".4" max="2.2" step=".1" value="1"></div>
+ <div class="setting"><label for="volume">Дууны хэмжээ</label><span id="volVal">75%</span><input id="volume" type="range" min="0" max="1" step=".05" value=".75"></div>
+ <div class="setting"><label for="brightness">Гэрэлтүүлэг</label><span id="brightVal">100%</span><input id="brightness" type="range" min=".65" max="1.5" step=".05" value="1"></div>
+ <button id="saveSettings" class="primary">ХАДГАЛАХ</button><button id="backTitle">ТОГЛООМД БУЦАХ</button></div>
+ <div class="panel hidden" id="endPanel"><div class="sub">IGRIS STUDIO</div><h1>Улаанбаатар...</h1><p>Үүр цайж, хотын гэрэл харагдана. Та замаа оллоо.</p><div style="font-size:44px;text-align:center;animation:pop 1.4s infinite alternate">✦ IGRIS ✦</div><p>THE END · LAST ROAD</p><button class="primary" id="again">ДАХИН ТОГЛОХ</button></div>
+</div>
+<div id="fade"></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const $=id=>document.getElementById(id);
+let scene,camera,renderer,clock,player,car,monster,flashlight,ambient,spot,gameStarted=false,won=false,hidden=false,crouched=false,running=false,lightOn=true,soundOn=true;
+let yaw=0,pitch=0,joy={x:0,y:0},lookTouch=null,items=[],collected=new Set(),near=null,monsterTimer=0,monsterMode='watch',lastScare=0,moveTime=0,hideSpot=null,doorOpen=false;
+let sensitivity=1,volume=.75,brightness=1,quality='medium',audioCtx,master,osc,noiseGain;
+const itemNames=['ДУГУЙ 1','ДУГУЙ 2','ДУГУЙ 3','ДУГУЙ 4','МОТОРЫН ЭД АНГИ','БЕНЗИН'];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function init(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x020704);scene.fog=new THREE.FogExp2(0x07110b,.023);
+ camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,180);camera.position.set(0,1.65,4);
+ renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,quality==='high'?1.8:quality==='medium'?1.35:1));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.body.insertBefore(renderer.domElement,document.body.firstChild);
+ clock=new THREE.Clock();scene.add(new THREE.HemisphereLight(0x8da99a,0x10160f,.42));ambient=new THREE.AmbientLight(0x314338,.35);scene.add(ambient);
+ const moon=new THREE.DirectionalLight(0x9db8a8,.45);moon.position.set(-8,15,5);scene.add(moon);
+ player=new THREE.Group();player.position.set(0,0,5);scene.add(player);camera.position.set(0,1.62,0);player.add(camera);
+ flashlight=new THREE.SpotLight(0xe6f5d9,95,34,Math.PI/7,.45,1.5);camera.add(flashlight);flashlight.position.set(.12,-.12,0);flashlight.target.position.set(0,0,-1);camera.add(flashlight.target);
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({color:0x101b12,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;scene.add(floor);
+ buildForest();buildCar();buildCabin();buildMonster();buildItems();buildRoad();
+ window.addEventListener('resize',resize);animate();
+}
+function mat(color,rough=1,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
+function addTree(x,z,s=1){
+ const g=new THREE.Group();let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*s,.2*s,2.3*s,7),mat(0x211c15));trunk.position.y=1.15*s;g.add(trunk);
+ for(let i=0;i<3;i++){let cone=new THREE.Mesh(new THREE.ConeGeometry((1.15-i*.2)*s,2.25*s,7),mat(i===0?0x07130c:0x0a1b10));cone.position.y=(2.1+i*.83)*s;g.add(cone)}
+ g.position.set(x,0,z);scene.add(g);return g;
+}
+function buildForest(){
+ for(let i=0;i<155;i++){let x=(Math.random()-.5)*92,z=-Math.random()*95-3;if(Math.abs(x)<3&&z>-30)continue;addTree(x,z,.7+Math.random()*.9)}
+ // roadside rocks and grass clumps
+ for(let i=0;i<70;i++){let x=(Math.random()-.5)*35,z=-Math.random()*85;let r=.15+Math.random()*.5;let m=new THREE.Mesh(new THREE.DodecahedronGeometry(r,0),mat(0x18221a));m.position.set(x,r*.4,z);scene.add(m)}
+}
+function buildRoad(){
+ const road=new THREE.Mesh(new THREE.PlaneGeometry(10,120),mat(0x151915));road.rotation.x=-Math.PI/2;road.position.set(0,.005,-49);scene.add(road);
+ for(let z=5;z>-110;z-=7){let line=new THREE.Mesh(new THREE.BoxGeometry(.12,.015,2.5),mat(0x8c8c6d));line.position.set(0,.02,z);scene.add(line)}
+}
+function buildCar(){
+ car=new THREE.Group();car.position.set(3,0,-8);scene.add(car);
+ const body=mat(0x8e1719,.35,.35),glass=new THREE.MeshStandardMaterial({color:0x152a28,metalness:.4,roughness:.2}),black=mat(0x090b0a,.7),chrome=mat(0x87918b,.25,.8);
+ let base=new THREE.Mesh(new THREE.BoxGeometry(2.05,.58,4.25),body);base.position.y=.72;car.add(base);
+ let cabin=new THREE.Mesh(new THREE.BoxGeometry(1.72,.8,2.2),glass);cabin.position.set(0,1.34,-.2);car.add(cabin);
+ let hood=new THREE.Mesh(new THREE.BoxGeometry(1.92,.18,1.05),body);hood.position.set(0,1.03,-1.52);car.add(hood);
+ let bumper=new THREE.Mesh(new THREE.BoxGeometry(2.08,.2,.16),chrome);bumper.position.set(0,.47,-2.12);car.add(bumper);
+ for(let x of [-1,1])for(let z of [-1.42,1.42]){
+  let wheel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.25,16),black);wheel.rotation.z=Math.PI/2;wheel.position.set(x*1.02,.48,z);car.add(wheel);
+  let hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.26,12),chrome);hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);car.add(hub);
+ }
+ for(let x of [-.68,.68]){let lamp=new THREE.Mesh(new THREE.BoxGeometry(.42,.2,.05),mat(0xf0e7bd,.2));lamp.position.set(x,.86,-2.14);car.add(lamp)}
+ // Mongolian-style custom plate with IGRIS
+ let plate=new THREE.Mesh(new THREE.BoxGeometry(.82,.22,.035),mat(0xe4e8df,.5));plate.position.set(0,.62,-2.22);car.add(plate);
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;let ctx=canvas.getContext('2d');ctx.fillStyle='#f3f3e9';ctx.fillRect(0,0,512,128);ctx.fillStyle='#101810';ctx.font='bold 82px Arial';ctx.textAlign='center';ctx.fillText('IGRIS',256,94);
+ let tex=new THREE.CanvasTexture(canvas);let text=new THREE.Mesh(new THREE.PlaneGeometry(.78,.19),new THREE.MeshBasicMaterial({map:tex}));text.position.set(0,.62,-2.245);car.add(text);
+}
+function buildCabin(){
+ const cabin=new THREE.Group();cabin.position.set(-7,0,-19);scene.add(cabin);
+ let wood=mat(0x33251a),roof=mat(0x141714),door=mat(0x211910);
+ let base=new THREE.Mesh(new THREE.BoxGeometry(5,3.2,4),wood);base.position.y=1.6;cabin.add(base);
+ let top=new THREE.Mesh(new THREE.ConeGeometry(3.7,1.8,4),roof);top.position.y=4;top.rotation.y=Math.PI/4;cabin.add(top);
+ let d=new THREE.Mesh(new THREE.BoxGeometry(1.1,2.2,.12),door);d.position.set(0,1.1,2.06);d.userData.kind='door';cabin.add(d);
+ let bed=new THREE.Mesh(new THREE.BoxGeometry(1.7,.55,1),mat(0x51463b));bed.position.set(-1.25,.48,-.8);cabin.add(bed);bed.userData.kind='hide';
+ let wardrobe=new THREE.Mesh(new THREE.BoxGeometry(.9,2.2,.65),mat(0x17130f));wardrobe.position.set(1.55,1.1,-1.35);cabin.add(wardrobe);wardrobe.userData.kind='hide';
+ cabin.userData.interact=[d,bed,wardrobe];hideSpot=wardrobe;
+}
+function buildMonster(){
+ monster=new THREE.Group();scene.add(monster);
+ const skin=mat(0x252b27,.95),bone=mat(0x9aa49a),dark=mat(0x030504),eye=new THREE.MeshBasicMaterial({color:0xffe9b0});
+ let torso=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.95,5,8),skin);torso.position.y=1.35;monster.add(torso);
+ let head=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),skin);head.position.set(0,2.15,0);monster.add(head);
+ let skull=new THREE.Mesh(new THREE.SphereGeometry(.29,12,10),bone);skull.scale.set(1,.72,.7);skull.position.set(0,2.2,-.23);monster.add(skull);
+ let jaw=new THREE.Mesh(new THREE.BoxGeometry(.35,.12,.22),dark);jaw.position.set(0,1.98,-.38);monster.add(jaw);
+ for(let x of [-.14,.14]){let e=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),eye);e.position.set(x,2.25,-.48);monster.add(e)}
+ for(let x of [-.55,.55]){let arm=new THREE.Mesh(new THREE.CylinderGeometry(.09,.14,1.25,7),skin);arm.position.set(x,1.25,-.05);arm.rotation.z=x*.7;monster.add(arm);let claw=new THREE.Mesh(new THREE.ConeGeometry(.1,.42,6),bone);claw.position.set(x*1.4,.63,-.18);claw.rotation.x=Math.PI;monster.add(claw)}
+ for(let x of [-.23,.23]){let leg=new THREE.Mesh(new THREE.CylinderGeometry(.13,.09,.85,7),skin);leg.position.set(x,.42,0);monster.add(leg)}
+ monster.scale.setScalar(.9);monster.position.set(13,0,-28);monster.visible=true;
+ // eyes remain visible at a distance; monster hides behind trees
+}
+function makeItem(name,pos,color,shape='box'){
+ const group=new THREE.Group();let geo=shape==='cylinder'?new THREE.CylinderGeometry(.35,.35,.18,16):shape==='sphere'?new THREE.SphereGeometry(.32,12,10):new THREE.BoxGeometry(.55,.42,.4);
+ let mesh=new THREE.Mesh(geo,mat(color,.55,.25));mesh.position.y=.28;group.add(mesh);
+ let glow=new THREE.PointLight(color,1.2,3);glow.position.y=.7;group.add(glow);
+ group.position.set(...pos);group.userData={name,found:false};scene.add(group);items.push(group);
+}
+function buildItems(){
+ makeItem('ДУГУЙ 1',[-2,0,-12],0x9b9b91,'cylinder');makeItem('ДУГУЙ 2',[7,0,-16],0x9b9b91,'cylinder');
+ makeItem('ДУГУЙ 3',[-10,0,-26],0x9b9b91,'cylinder');makeItem('ДУГУЙ 4',[11,0,-33],0x9b9b91,'cylinder');
+ makeItem('МОТОРЫН ЭД АНГИ',[-6,0,-22],0xc4a35a,'box');makeItem('БЕНЗИН',[-8,0,-16],0x9c3c22,'box');
+}
+function startAudio(){
+ try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();master=audioCtx.createGain();master.gain.value=volume;master.connect(audioCtx.destination);
+  const osc1=audioCtx.createOscillator(),g1=audioCtx.createGain();osc1.type='sine';osc1.frequency.value=48;g1.gain.value=.035;osc1.connect(g1);g1.connect(master);osc1.start();
+  const buffer=audioCtx.createBuffer(1,audioCtx.sampleRate*2,audioCtx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*.22;
+  const src=audioCtx.createBufferSource();src.buffer=buffer;src.loop=true;let filter=audioCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=420;noiseGain=audioCtx.createGain();noiseGain.gain.value=.12;src.connect(filter);filter.connect(noiseGain);noiseGain.connect(master);src.start();
+ }catch(e){}
+}
+function tone(freq,dur,type='sine',gain=.12){if(!audioCtx||!soundOn)return;let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);g.gain.setValueAtTime(gain,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);o.connect(g);g.connect(master);o.start();o.stop(audioCtx.currentTime+dur)}
+function scareSound(){tone(70,.9,'sawtooth',.4);tone(880,.35,'triangle',.16);setTimeout(()=>tone(42,1.2,'sawtooth',.35),120)}
+function setPrompt(t){$('prompt').textContent=t;$('prompt').style.display=t?'block':'none'}
+function startGame(){ $('overlay').classList.add('hidden');$('controls').classList.remove('hidden');gameStarted=true;startAudio();tone(110,.8,'sine',.1);cinematicIntro(); }
+function cinematicIntro(){let t=0;const start=player.position.clone();const id=setInterval(()=>{t++;camera.position.y=1.62+Math.sin(t*.15)*.015;yaw=Math.sin(t*.025)*.04;if(t===8){$('objective').textContent='МАШИНА ЭВДЭРСЭН · 4 ДУГУЙ + МОТОР + БЕНЗИН ОЛ';tone(65,.8,'sawtooth',.2)}if(t>35)clearInterval(id)},100)}
+function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,quality==='high'?1.8:quality==='medium'?1.35:1))}
+function updateStatus(){$('status').textContent=`🔦 ${lightOn?'100':'0'}%　|　ЭД ЗҮЙЛ ${collected.size}/6`}
+function dist(a,b){return a.distanceTo(b)}
+function interact(){
+ if(!gameStarted)return;
+ const p=player.position;
+ let nearest=null,nd=3.2;
+ for(const it of items){if(it.userData.found)continue;let d=dist(p,it.position);if(d<nd){nd=d;nearest=it}}
+ if(nearest){nearest.userData.found=true;collected.add(nearest.userData.name);nearest.visible=false;tone(520,.14,'sine',.16);setPrompt(nearest.userData.name+' ОЛДЛОО');updateStatus();setTimeout(()=>setPrompt(''),1200);if(collected.size===6){$('objective').textContent='БҮХ ЭД ЗҮЙЛ ОЛДЛОО · МАШИН РУУ БУЦ';tone(660,.3); }return}
+ let dc=dist(p,car.position);if(dc<5){if(collected.size<6){setPrompt('Машин засахад эд зүйл дутуу байна: '+collected.size+'/6');}else{setPrompt('Машин засагдлаа! ОДОО ЖОЛООДООД УЛААНБААТАР РУУ ЯВ');tone(180,.5);car.userData.fixed=true;car.userData.ready=true;$('objective').textContent='МАШИН ЗАСАГДЛАА · УЛААНБААТАР РУУ ЯВ';}return}
+ const cab=scene.children.find(o=>o.userData.interact);if(cab&&dist(p,cab.position)<6){let door=cab.userData.interact[0];door.rotation.y=doorOpen?0:-1.15;doorOpen=!doorOpen;tone(doorOpen?160:110,.22,'triangle',.15);setPrompt(doorOpen?'ХААЛГА ОНГОЙЛОО':'ХААЛГА ХААГДЛАА');setTimeout(()=>setPrompt(''),900);return}
+ if(monster&&dist(p,monster.position)<2.5){scareSound();setPrompt('ТЭР ЧАМАЙГ ОЛЛОО!');return}
+ setPrompt('ОЙРХОНД АШИГЛАХ ЗҮЙЛ АЛГА');setTimeout(()=>setPrompt(''),900);
+}
+function toggleHide(){if(!gameStarted)return;let cab=scene.children.find(o=>o.userData.interact);if(cab&&dist(player.position,cab.position)<7){hidden=!hidden;camera.position.y=hidden?1.05:1.62;setPrompt(hidden?'НУУГДЛАА · ЧИМЭЭ БҮҮ ГАРГА':'НУУГДСАН ГАЗРААС ГАРЛАА');tone(hidden?90:180,.2);setTimeout(()=>setPrompt(''),1300)}else{setPrompt('НУУГДАХЫН ТУЛД БАЙШИНД ОЙРТ');setTimeout(()=>setPrompt(''),1200)}}
+function monsterAI(dt){
+ if(!gameStarted||won)return;monsterTimer+=dt;let d=dist(monster.position,player.position);
+ if(monsterMode==='watch'){
+  monster.position.x=12+Math.sin(monsterTimer*.22)*3;monster.position.z=-26+Math.cos(monsterTimer*.16)*4;monster.lookAt(player.position.x,1,player.position.z);
+  if(d<17&&monsterTimer>9){monsterMode='hunt';scareSound();lastScare=monsterTimer;setPrompt('...ЧИНИЙ АРААС ЮМ ИРЖ БАЙНА');setTimeout(()=>setPrompt(''),1600)}
+ }else{
+  if(!hidden){let dir=player.position.clone().sub(monster.position);dir.y=0;if(dir.length()>0.1){dir.normalize();monster.position.addScaledVector(dir,dt*(running?2.6:1.65));monster.lookAt(player.position.x,1,player.position.z)}}
+  else{monster.position.x+=Math.sin(monsterTimer)*dt*.5;monster.position.z+=Math.cos(monsterTimer*.7)*dt*.5}
+  if(d<2.2&&!hidden&&monsterTimer-lastScare>7){scareSound();lastScare=monsterTimer;player.position.add(new THREE.Vector3((Math.random()-.5)*3,0,2));}
+  if(d>30)monsterMode='watch';
+ }
+ // small breathing/limb motion
+ monster.children[0].scale.y=1+Math.sin(monsterTimer*5)*.035;monster.position.y=Math.abs(Math.sin(monsterTimer*3))*.035;
+}
+function update(dt){
+ if(!gameStarted||won)return;
+ const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+ let speed=running?5.2:crouched?1.3:2.7;let move=forward.multiplyScalar(-joy.y).add(right.multiplyScalar(joy.x));if(move.length()>1)move.normalize();
+ if(!hidden){player.position.addScaledVector(move,dt*speed);player.position.x=clamp(player.position.x,-42,42);player.position.z=clamp(player.position.z,-100,12)}
+ camera.position.y+=(crouched?1.05:1.62-camera.position.y)*Math.min(1,dt*8);
+ if(move.length()>.05){moveTime+=dt*speed*2;camera.position.y+=(Math.sin(moveTime)*.025);if(Math.random()<dt*(running?1.8:.7))tone(running?90:65,.045,'triangle',.018)}
+ flashlight.intensity=lightOn?95:0;
+ // proximity prompt
+ let close=items.some(it=>!it.userData.found&&dist(player.position,it.position)<3.2);
+ if(close)setPrompt('✋ АШИГЛАХ ДАРЖ ЭД ЗҮЙЛ АВ');else if($('prompt').textContent.startsWith('✋'))setPrompt('');
+ monsterAI(dt);
+ if(car.userData.ready&&dist(player.position,car.position)<5&&joy.y<-.2){winSequence()}
+}
+function winSequence(){if(won)return;won=true;$('fade').style.opacity='1';tone(220,.5);setTimeout(()=>{player.position.set(0,0,-105);camera.position.set(0,1.6,0);scene.background=new THREE.Color(0x8e9e9c);scene.fog=new THREE.Fog(0x8e9e9c,.01,150);$('fade').style.opacity='0';$('overlay').classList.remove('hidden');$('titlePanel').classList.add('hidden');$('settingsPanel').classList.add('hidden');$('endPanel').classList.remove('hidden');$('controls').classList.add('hidden')},1400)}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.05);update(dt);renderer.render(scene,camera)}
+// Mobile joystick
+const joyEl=$('joy'),stick=$('stick');let joyId=null;
+joyEl.addEventListener('pointerdown',e=>{joyId=e.pointerId;joyEl.setPointerCapture(joyId);moveJoy(e)});
+joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joyId)moveJoy(e)});
+function moveJoy(e){let r=joyEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=Math.min(1,Math.hypot(dx,dy)/48),a=Math.atan2(dy,dx);joy.x=Math.cos(a)*m;joy.y=Math.sin(a)*m;stick.style.transform=`translate(${joy.x*40}px,${joy.y*40}px)`}
+function resetJoy(e){if(e.pointerId===joyId){joyId=null;joy={x:0,y:0};stick.style.transform='translate(0,0)'}}joyEl.addEventListener('pointerup',resetJoy);joyEl.addEventListener('pointercancel',resetJoy);
+$('look').addEventListener('pointerdown',e=>{lookTouch={x:e.clientX,y:e.clientY,id:e.pointerId};$('look').setPointerCapture(e.pointerId)});
+$('look').addEventListener('pointermove',e=>{if(!lookTouch||lookTouch.id!==e.pointerId)return;let dx=e.clientX-lookTouch.x,dy=e.clientY-lookTouch.y;yaw-=dx*.006*sensitivity;pitch=clamp(pitch-dy*.004*sensitivity,-.65,.65);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;lookTouch={x:e.clientX,y:e.clientY,id:e.pointerId}});
+$('look').addEventListener('pointerup',()=>lookTouch=null);$('look').addEventListener('pointercancel',()=>lookTouch=null);
+$('flash').onclick=()=>{lightOn=!lightOn;$('flash').textContent=lightOn?'🔦 ГЭРЭЛ':'🔦 УНТРААХ';updateStatus();tone(lightOn?300:120,.08)};
+$('run').onclick=()=>{running=!running;$('run').textContent=running?'🏃 ГҮЙЖ БАЙНА':'🏃 ГҮЙХ'};
+$('crouch').onclick=()=>{crouched=!crouched;$('crouch').textContent=crouched?'▿ БОСОХ':'▿ БӨХИЙХ'};
+$('use').onclick=interact;$('hide').onclick=toggleHide;
+$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent='♫ ДУУ: '+(soundOn?'ON':'OFF');if(master)master.gain.value=soundOn?volume:0};
+$('settings').onclick=()=>{ $('overlay').classList.remove('hidden');$('titlePanel').classList.add('hidden');$('endPanel').classList.add('hidden');$('settingsPanel').classList.remove('hidden')};
+$('openSettings').onclick=()=>{$('titlePanel').classList.add('hidden');$('settingsPanel').classList.remove('hidden')};
+$('backTitle').onclick=()=>{$('settingsPanel').classList.add('hidden');if(gameStarted){$('overlay').classList.add('hidden');$('titlePanel').classList.add('hidden')}else{$('titlePanel').classList.remove('hidden')}};
+$('saveSettings').onclick=()=>{sensitivity=+$('sensitivity').value;volume=+$('volume').value;brightness=+$('brightness').value;quality=$('quality').value;if(master)master.gain.value=soundOn?volume:0;if(renderer){renderer.setPixelRatio(Math.min(devicePixelRatio,quality==='high'?1.8:quality==='medium'?1.35:1));renderer.setSize(innerWidth,innerHeight)}scene.fog.density=.023/brightness;renderer.toneMappingExposure=1.05*brightness;$('overlay').classList.add('hidden');if(!gameStarted)$('titlePanel').classList.remove('hidden')};
+$('sensitivity').oninput=()=>{$('sensVal').textContent=(+$('sensitivity').value).toFixed(1)+'×'};
+$('volume').oninput=()=>{$('volVal').textContent=Math.round(+$('volume').value*100)+'%'};
+$('brightness').oninput=()=>{$('brightVal').textContent=Math.round(+$('brightness').value*100)+'%'};
+$('start').onclick=()=>{if(!renderer)init();startGame()};
+$('again').onclick=()=>location.reload();
+init();
+</script>
+</body></html>
