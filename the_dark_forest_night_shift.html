@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><title>THE DARK FOREST: NIGHT SHIFT</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030604;color:#e5eee5;font-family:system-ui,-apple-system,sans-serif;touch-action:none}
+canvas{width:100vw;height:100dvh;display:block;background:#050907}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 8px #000}
+#top{position:absolute;top:env(safe-area-inset-top,8px);left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start}
+.brand{font-size:13px;letter-spacing:3px;font-weight:900}.mission{font-size:11px;color:#c0d0c1;margin-top:5px;max-width:68vw}
+.stat{font-size:11px;border:1px solid #9aab9a66;background:#06100bd9;border-radius:9px;padding:8px 10px}
+#prompt{position:absolute;top:20%;left:50%;transform:translateX(-50%);font-size:13px;text-align:center;color:#e8f2e8;opacity:0;width:85%;transition:opacity .2s}
+#cross{position:absolute;left:50%;top:50%;width:5px;height:5px;border:1px solid #dce8dc;border-radius:50%;transform:translate(-50%,-50%);opacity:.75}
+#bottom{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:end}
+#actions{display:grid;grid-template-columns:repeat(2,66px);gap:8px;pointer-events:auto}
+button{background:#09150fdf;border:1px solid #8ca18c88;color:#e7efe7;border-radius:13px;padding:12px 6px;font-weight:850;font-size:10px;letter-spacing:.5px;min-height:49px;backdrop-filter:blur(7px)}
+button:active{background:#29432f}
+#movezone{width:132px;height:132px;border:1px solid #c1d0c166;border-radius:50%;background:#09130d99;position:relative;pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:41px;top:41px;width:48px;height:48px;border-radius:50%;background:#b8c9ba66;border:1px solid #d8e5d988}
+#footer{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 154px);left:14px;font-size:10px;color:#aab9ac;letter-spacing:.6px}
+#screen{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:22px;background:radial-gradient(ellipse,#17231bdd,#020503f7 75%)}
+.panel{width:min(440px,100%);padding:27px 22px;border:1px solid #71867566;border-radius:18px;background:#07100bed;text-align:center;box-shadow:0 20px 80px #000}
+h1{font-size:clamp(30px,9vw,46px);line-height:.95;letter-spacing:4px;margin:0 0 10px}.sub{font-size:10px;letter-spacing:3px;color:#9fb29f;margin-bottom:18px}
+p{font-size:13px;line-height:1.65;color:#b9c8ba}.panel button{font-size:12px;padding:14px 20px;min-width:180px;background:#203c29;border-color:#8aa18e;margin-top:8px}
+#end{display:none}.tiny{font-size:10px;color:#829284;margin-top:13px}
+@media(min-width:700px){#bottom{max-width:900px;left:50%;right:auto;width:90%;transform:translateX(-50%)}}
+
+#cinema{position:fixed;inset:0;z-index:9;display:none;overflow:hidden;background:#020403;color:#edf3ec}
+#cinema .shot{position:absolute;inset:0;display:flex;align-items:end;justify-content:center;padding:0 8vw 15vh;opacity:0;transition:opacity 1.1s;background:linear-gradient(0deg,#020403 0%,#020403aa 34%,transparent 78%)}
+#cinema .shot.active{opacity:1}
+#cinema .sceneart{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#101c1b,#26332b 48%,#080d09 49%)}
+#cinema .sceneart:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0008,transparent 40%,#0008),linear-gradient(0deg,#000b,transparent 65%);pointer-events:none}
+#cinema .sun{position:absolute;width:22vw;height:22vw;max-width:150px;max-height:150px;border-radius:50%;background:#c58b61;filter:blur(2px);top:20%;left:67%;box-shadow:0 0 70px #c58b6166}
+#cinema .road{position:absolute;bottom:-10%;left:25%;width:50%;height:65%;background:linear-gradient(90deg,#141916,#343833 50%,#141916);clip-path:polygon(42% 0,58% 0,100% 100%,0 100%)}
+#cinema .road:after{content:"";position:absolute;left:49%;top:0;width:2%;height:100%;background:repeating-linear-gradient(#d7c8a0 0 25px,transparent 25px 52px);opacity:.5}
+#cinema .tree{position:absolute;bottom:22%;width:0;height:0;border-left:8vw solid transparent;border-right:8vw solid transparent;border-bottom:35vw solid #07100b;filter:drop-shadow(0 0 8px #000)}
+#cinema .tree:after{content:"";position:absolute;top:28vw;left:-2px;width:4px;height:12vw;background:#080b08}
+#cinema .car{position:absolute;bottom:13%;left:50%;transform:translateX(-50%);width:min(66vw,380px);height:95px;background:linear-gradient(#5c6560,#111714 45%,#070a08);border-radius:40px 45px 15px 15px;box-shadow:0 0 45px #f4d7a455}
+#cinema .car:before{content:"";position:absolute;left:22%;top:-48px;width:56%;height:55px;background:linear-gradient(140deg,#27332f,#0b100e);clip-path:polygon(16% 0,84% 0,100% 100%,0 100%);border-top:3px solid #69756d}
+#cinema .lamp{position:absolute;bottom:20%;width:18px;height:12px;background:#fff2c5;box-shadow:0 0 30px 12px #fff0b877}
+#cinema .lamp.l{left:22%}.lamp.r{right:22%}
+#cinema .figure{position:absolute;bottom:22%;left:68%;width:25px;height:100px;background:#030504;border-radius:45% 45% 12% 12%;filter:blur(1px);transform-origin:bottom;animation:sway 3s ease-in-out infinite}
+#cinema .figure:before{content:"";position:absolute;top:-22px;left:3px;width:20px;height:24px;border-radius:50%;background:#050706}
+@keyframes sway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(7deg) translateX(7px)}}
+#cinema .copy{position:relative;z-index:2;width:min(720px,100%);text-align:center;text-shadow:0 3px 15px #000}
+#cinema .chapter{font-size:10px;letter-spacing:4px;color:#b5c5b5;margin-bottom:12px}
+#cinema .line{font-size:clamp(17px,4vw,25px);font-weight:650;line-height:1.45;min-height:3em}
+#cinema .caption{font-size:11px;color:#c0c9c0;margin-top:12px;letter-spacing:1px}
+#cinema .skip{position:absolute;z-index:5;right:18px;top:calc(env(safe-area-inset-top,8px) + 12px);background:#101914cc}
+#cinema .progress{position:absolute;z-index:5;bottom:8vh;left:15%;width:70%;height:2px;background:#ffffff33}
+#cinema .progress span{display:block;height:100%;width:0;background:#dce8dc}
+
+</style></head><body>
+<canvas id="view"></canvas>
+<div id="hud"><div id="top"><div><div class="brand">THE DARK FOREST <span style="color:#92a893">/ NIGHT SHIFT</span></div><div class="mission" id="mission">ЗОРИЛГО: Генераторын 3 гал хамгаалагчийг ол</div></div><div class="stat">🔦 <span id="battery">100</span>%　|　▣ <span id="parts">0/3</span></div></div>
+<div id="prompt"></div><div id="cross"></div>
+<div id="footer">ЗҮҮН ТАЛ: ҮЙЛДЭЛ · БАРУУН ТАЛ: ХӨДӨЛГӨӨН<br>ДЭЛГЭЦИЙН БАРУУН ХЭСГЭЭС ЧИРЖ ХАРААГАА ЭРГҮҮЛ</div>
+<div id="bottom"><div id="actions"><button id="light">🔦 ГЭРЭЛ</button><button id="run">🏃 ГҮЙХ</button><button id="crouch">▽ БӨХИЙХ</button><button id="use">✋ АШИГЛАХ</button><button id="hide">▣ НУУГДАХ</button><button id="mapbtn">⌖ ЧИГЛЭЛ</button><button id="sound">♫ ДУУ: OFF</button></div><div id="movezone"><div id="knob"></div></div></div></div>
+
+<div id="cinema">
+ <button class="skip" id="skipIntro">SKIP ▶</button>
+ <div class="shot active" id="shot1"><div class="sceneart"><div class="sun"></div><div class="road"></div><div class="tree" style="left:3%;border-bottom-color:#18251b"></div><div class="tree" style="left:73%;border-bottom-color:#101b14"></div><div class="tree" style="left:87%;border-bottom-color:#0a130e"></div><div class="car"></div></div><div class="copy"><div class="chapter">ӨВӨРХАНГАЙ · 19:42</div><div class="line">“Улаанбаатар хүртэл дахиад хэдэн цаг л үлдлээ.”</div><div class="caption">Дөрвөн найз урт замд гарчээ...</div></div></div>
+ <div class="shot" id="shot2"><div class="sceneart" style="background:linear-gradient(#111817,#202a24 52%,#050806 53%)"><div class="road"></div><div class="tree" style="left:4%"></div><div class="tree" style="left:76%"></div><div class="car" style="filter:brightness(.55);box-shadow:none"></div></div><div class="copy"><div class="chapter">21:16 · ХӨДӨЛГҮҮР</div><div class="line">“Өө... юу болов? Машин хүчгүй болчихлоо!”</div><div class="caption">Хөдөлгүүр тасалдан дуугарч, машин замын хажууд зогсов.</div></div></div>
+ <div class="shot" id="shot3"><div class="sceneart" style="background:linear-gradient(#030807,#101b15 55%,#030504 56%)"><div class="tree" style="left:0;bottom:12%"></div><div class="tree" style="left:22%;bottom:18%"></div><div class="tree" style="left:70%;bottom:14%"></div><div class="tree" style="left:87%;bottom:20%"></div><div class="car" style="bottom:8%;transform:translateX(-50%) scale(.7)"></div><div class="lamp l"></div><div class="lamp r"></div><div class="figure"></div></div><div class="copy"><div class="chapter">СҮЛЖЭЭГҮЙ · ХАРАНХУЙ ОЙ</div><div class="line">“Та нар... тэр модны цаана юу байгааг харсан уу?”</div><div class="caption">Гэрэл анивчихад моддын дундах дүр алга болов.</div></div></div>
+ <div class="shot" id="shot4"><div class="sceneart" style="background:radial-gradient(ellipse at 50% 55%,#253329,#050806 70%)"><div class="tree" style="left:4%;bottom:10%"></div><div class="tree" style="left:76%;bottom:13%"></div><div class="figure" style="left:48%;height:150px;transform:scale(1.15)"></div></div><div class="copy"><div class="chapter">THE DARK FOREST · LAST ROAD</div><div class="line">Нэг найз чинь алга болжээ. Харин ой дотроос түүний хоолой сонсогдов...</div><div class="caption">“Наашаа ир... би энд байна...”</div><button id="beginGame">ОЙ РУУ ОРОХ</button></div></div>
+ <div class="progress"><span id="introProgress"></span></div>
+</div>
+
+<div id="screen"><div class="panel"><h1>THE DARK<br>FOREST</h1><div class="sub">NIGHT SHIFT · FIRST PERSON HORROR</div><p>Ойн судалгааны станцын генератор унтарчээ. 3 гал хамгаалагч олж генераторыг асаа. Дараа нь хаалганы түлхүүрийг хай.</p><p><b>Удирдлага:</b> Баруун joystick-оор хөдөл. Дэлгэцийн баруун дээд хэсгийг чирж хар. Зүүн талын товчнуудыг ашигла.</p><button id="start">ОЙ РУУ ОРОХ</button><div class="tiny">ЧИХЭВЧЭЭ ЗҮҮ · ДУУГАА АСГА</div></div></div>
+<div id="end"><div class="panel"><h1>YOU ESCAPED</h1><div class="sub">THE DARK FOREST</div><p>Генератор асаж, хаалга нээгдлээ. Гэвч ой нам гүм хэвээр үлдсэнгүй...</p><button id="restart">ДАХИН ТОГЛОХ</button></div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('view'),g=canvas.getContext('2d');let W,H,cols,z=[];
+function resize(){W=canvas.width=Math.floor(innerWidth*devicePixelRatio);H=canvas.height=Math.floor(innerHeight*devicePixelRatio);cols=Math.min(520,Math.floor(W/2));}addEventListener('resize',resize);resize();
+const S=31;let map=Array.from({length:S},()=>Array(S).fill(1));
+function carve(x1,y1,x2,y2){let x=x1,y=y1;while(x!==x2){map[y][x]=0;x+=Math.sign(x2-x)}while(y!==y2){map[y][x]=0;y+=Math.sign(y2-y)}map[y][x]=0}
+[[2,2,27,2],[27,2,27,27],[27,27,2,27],[2,27,2,2],[2,8,20,8],[20,8,20,23],[20,23,7,23],[7,23,7,5],[7,5,24,5],[24,5,24,18],[24,18,4,18],[4,18,4,11],[4,11,16,11],[16,11,16,26],[16,26,11,26],[11,26,11,14],[11,14,27,14],[8,8,8,3],[8,3,14,3],[14,3,14,8],[20,18,27,18],[27,18,27,24]].forEach(a=>carve(...a));
+// small clearings and cabin rooms
+for(let y=3;y<28;y++)for(let x=3;x<28;x++){if(map[y][x]===0&&((x*7+y*13)%19===0)&&!(x<5&&y<5))map[y][x]=1}
+[[3,3,6,6],[21,3,26,7],[8,19,13,22],[21,20,26,26]].forEach(([a,b,c,d])=>{for(let y=b;y<=d;y++)for(let x=a;x<=c;x++)if(x===a||x===c||y===b||y===d)map[y][x]=1;else map[y][x]=0});
+carve(2,2,5,2);carve(23,4,25,4);carve(10,20,12,20);
+let p,parts,genOn,keyFound,gateOpen,enemy,flash,bat,hidden,crouched,sprinting,started,notice='',noticeT=0,showMap=false;
+const fuses=[{x:13.5,y:4.5,got:false},{x:23.5,y:21.5,got:false},{x:5.5,y:16.5,got:false}];
+const generator={x:10.5,y:20.5},key={x:25.5,y:5.5,got:false},gate={x:27.5,y:26.5};
+function reset(){p={x:3.5,y:3.5,a:.25};parts=0;genOn=false;keyFound=false;gateOpen=false;enemy={x:18.5,y:14.5,active:false};flash=true;bat=100;hidden=false;crouched=false;sprinting=false;started=true;fuses.forEach(f=>f.got=false);key.got=false;document.getElementById('screen').style.display='none';document.getElementById('end').style.display='none';notice='Генераторын 3 гал хамгаалагчийг ол.';noticeT=3500;updateHUD()}
+function say(t,ms=2400){notice=t;noticeT=ms;document.getElementById('prompt').textContent=t;document.getElementById('prompt').style.opacity=1}
+function updateHUD(){document.getElementById('battery').textContent=Math.ceil(bat);document.getElementById('parts').textContent=parts+'/3';document.getElementById('mission').textContent=gateOpen?'ЗОРИЛГО: Ойн хаалга руу гар':!genOn?'ЗОРИЛГО: Генераторын 3 гал хамгаалагчийг ол':!keyFound?'ЗОРИЛГО: Байшингаас хаалганы түлхүүр ол':'ЗОРИЛГО: Хаалгыг онгойлгоод гар'}
+function wall(x,y){return x<0||y<0||x>=S||y>=S||map[Math.floor(y)][Math.floor(x)]===1}
+function ray(a){let d=0;while(d<24){d+=.035;let x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d;if(wall(x,y))return {d,x,y}}return {d:24,x:0,y:0}}
+function castSprite(x,y,type){let dx=x-p.x,dy=y-p.y,dist=Math.hypot(dx,dy),a=Math.atan2(dy,dx)-p.a;while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;if(Math.abs(a)>.8||dist<.15)return;let sx=W/2+a/1.05*W,sz=H/(dist*1.0),idx=Math.max(0,Math.min(cols-1,Math.floor(sx/W*cols)));if(dist>z[idx]+.2)return;
+if(type==='fuse'||type==='key'){g.shadowColor=type==='key'?'#e9d58a':'#a8e6b6';g.shadowBlur=24;g.fillStyle=type==='key'?'#e8d28a':'#bce8c6';g.beginPath();g.arc(sx,H*.54-sz*.22,Math.max(4,sz*.055),0,Math.PI*2);g.fill();g.fillRect(sx-2,H*.54-sz*.22,4,sz*.19);g.shadowBlur=0}
+if(type==='gen'){g.fillStyle='#46564a';g.fillRect(sx-sz*.28,H*.55-sz*.5,sz*.56,sz*.5);g.fillStyle=genOn?'#a6e6ad':'#a06b43';g.fillRect(sx-sz*.12,H*.55-sz*.38,sz*.24,sz*.12)}
+if(type==='gate'){g.strokeStyle=gateOpen?'#b4d9b7':'#777e77';g.lineWidth=4;g.strokeRect(sx-sz*.35,H*.55-sz*.8,sz*.7,sz*.8);for(let q=-2;q<=2;q++)g.fillRect(sx+q*sz*.12-2,H*.55-sz*.8,4,sz*.8)}
+if(type==='enemy'){g.fillStyle='#090e0b';g.beginPath();g.ellipse(sx,H*.52,sz*.22,sz*.48,0,0,Math.PI*2);g.fill();g.fillStyle='#d9eee0';g.shadowColor='#d9eee0';g.shadowBlur=10;g.fillRect(sx-sz*.09,H*.43,Math.max(3,sz*.045),Math.max(3,sz*.035));g.fillRect(sx+sz*.045,H*.43,Math.max(3,sz*.045),Math.max(3,sz*.035));g.shadowBlur=0}
+}
+function draw(){let sky=g.createLinearGradient(0,0,0,H*.57);sky.addColorStop(0,'#030805');sky.addColorStop(1,'#233126');g.fillStyle=sky;g.fillRect(0,0,W,H*.57);let floor=g.createLinearGradient(0,H*.5,0,H);floor.addColorStop(0,'#1b241b');floor.addColorStop(1,'#030604');g.fillStyle=floor;g.fillRect(0,H*.5,W,H*.5);
+for(let i=0;i<cols;i++){let a=p.a-.525+i/cols*1.05,r=ray(a),d=r.d*Math.cos(a-p.a);z[i]=d;let h=Math.min(H*1.5,H/(d+.03)),shade=Math.max(.06,1-d/17);if(flash)shade*=Math.max(.08,1-Math.abs(i/cols-.5)*1.65);else shade*=.18;let side=(Math.floor(r.x)+Math.floor(r.y))%2;let R=Math.floor((25+side*9)*shade),G=Math.floor((48+side*18)*shade),B=Math.floor((31+side*9)*shade);g.fillStyle=`rgb(${R},${G},${B})`;g.fillRect(i*W/cols,(H-h)/2,W/cols+1,h);if(d<9&&i%8===0){g.fillStyle=`rgba(0,0,0,${.08+shade*.08})`;g.fillRect(i*W/cols,(H-h)/2,W/cols+1,h)}}
+fuses.forEach(f=>{if(!f.got)castSprite(f.x,f.y,'fuse')});if(!key.got)castSprite(key.x,key.y,'key');castSprite(generator.x,generator.y,'gen');castSprite(gate.x,gate.y,'gate');if(enemy.active&&!hidden)castSprite(enemy.x,enemy.y,'enemy');
+let v=g.createRadialGradient(W/2,H*.52,Math.min(W,H)*.12,W/2,H*.52,Math.max(W,H)*.72);v.addColorStop(0,'#00000000');v.addColorStop(1,`rgba(0,0,0,${flash?.42:.86})`);g.fillStyle=v;g.fillRect(0,0,W,H);
+if(showMap){let scale=Math.min(W,H)*.012,ox=W- S*scale-20,oy=H*.18;g.fillStyle='#020604dd';g.fillRect(ox-8,oy-8,S*scale+16,S*scale+16);for(let y=0;y<S;y++)for(let x=0;x<S;x++){g.fillStyle=map[y][x]?'#657264':'#1c2a20';g.fillRect(ox+x*scale,oy+y*scale,scale-1,scale-1)}g.fillStyle='#fff';g.beginPath();g.arc(ox+p.x*scale,oy+p.y*scale,3,0,7);g.fill()}}
+let audioCtx=null, master=null, soundOn=false, windOsc=null, windGain=null, lastStep=0, lastCreak=0;
+function audioStart(){
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return;
+  if(!audioCtx){audioCtx=new AC();master=audioCtx.createGain();master.gain.value=.22;master.connect(audioCtx.destination);
+   // Soft forest wind: layered, low-volume filtered noise.
+   const n=audioCtx.createBufferSource(),buf=audioCtx.createBuffer(1,audioCtx.sampleRate*3,audioCtx.sampleRate),d=buf.getChannelData(0);
+   for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+   n.buffer=buf;n.loop=true;const filter=audioCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=420;
+   windGain=audioCtx.createGain();windGain.gain.value=.11;n.connect(filter);filter.connect(windGain);windGain.connect(master);n.start();
+   windOsc=audioCtx.createOscillator();const wg=audioCtx.createGain();windOsc.type='sine';windOsc.frequency.value=48;wg.gain.value=.035;windOsc.connect(wg);wg.connect(master);windOsc.start();
+  }
+  audioCtx.resume();soundOn=true;document.getElementById('sound').textContent='♫ ДУУ: ON';
+ }catch(e){say('Энэ browser аудио дэмжихгүй байна.',1500)}
+}
+function audioStop(){soundOn=false;if(master)master.gain.setTargetAtTime(0,audioCtx.currentTime,.15);document.getElementById('sound').textContent='♫ ДУУ: OFF'}
+function tone(freq,duration,volume=.06,type='sine'){
+ if(!soundOn||!audioCtx)return;const o=audioCtx.createOscillator(),v=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);v.gain.setValueAtTime(volume,audioCtx.currentTime);v.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(v);v.connect(master);o.start();o.stop(audioCtx.currentTime+duration)
+}
+function soundEvent(kind){
+ if(!soundOn)return;
+ if(kind==='step'){tone(65+Math.random()*25,.08,.025,'triangle')}
+ if(kind==='pickup'){tone(520,.12,.035);setTimeout(()=>tone(760,.16,.025),90)}
+ if(kind==='door'){tone(90,.45,.05,'sawtooth')}
+ if(kind==='generator'){tone(58,1.1,.045,'sawtooth')}
+ if(kind==='near'){tone(42,.5,.035,'sine')}
+}
+let joy={x:0,y:0},zone=document.getElementById('movezone'),knob=document.getElementById('knob'),pid=null;
+function joyAt(e){let r=zone.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy),m=38;if(d>m){dx=dx/d*m;dy=dy/d*m}joy.x=dx/m;joy.y=dy/m;knob.style.transform=`translate(${dx}px,${dy}px)`}
+zone.onpointerdown=e=>{pid=e.pointerId;zone.setPointerCapture(pid);joyAt(e)};zone.onpointermove=e=>{if(pid===e.pointerId)joyAt(e)};function joyEnd(e){if(pid===e.pointerId){pid=null;joy={x:0,y:0};knob.style.transform='translate(0,0)'}}zone.onpointerup=joyEnd;zone.onpointercancel=joyEnd;
+let look=false,lx=0;canvas.onpointerdown=e=>{if(e.clientX>innerWidth*.42){look=true;lx=e.clientX}};canvas.onpointermove=e=>{if(look){p.a+=(e.clientX-lx)*.006;lx=e.clientX}};canvas.onpointerup=()=>look=false;canvas.onpointercancel=()=>look=false;
+function near(x,y,r=.85){return Math.hypot(p.x-x,p.y-y)<r}
+function interact(){if(!started)return;
+let f=fuses.find(q=>!q.got&&near(q.x,q.y,1.05));if(f){f.got=true;parts++;soundEvent('pickup');say('ГАЛ ХАМГААЛАГЧ ОЛДЛОО · '+parts+'/3');updateHUD();if(parts===3){enemy.active=true;say('Генераторын зүг оч! Ой сэрлээ...',3000)}return}
+if(near(generator.x,generator.y,1.25)){if(parts===3&&!genOn){genOn=true;soundEvent('generator');say('ГЕНЕРАТОР АСЛАА. Байшингийн түлхүүрийг ол!');updateHUD()}else say('Генераторт 3 гал хамгаалагч хэрэгтэй. ('+parts+'/3)');return}
+if(!key.got&&near(key.x,key.y,1.1)){if(!genOn){say('Байшин харанхуй байна. Эхлээд генератор асаа.');return}key.got=true;keyFound=true;soundEvent('pickup');say('ХААЛГАНЫ ТҮЛХҮҮР ОЛДЛОО!');updateHUD();return}
+if(near(gate.x,gate.y,1.5)){if(keyFound){gateOpen=true;soundEvent('door');document.getElementById('end').style.display='flex'}else say('Хаалга түгжээтэй. Түлхүүр хэрэгтэй.');return}
+say('Ойр хавьд ашиглах зүйл алга.',1300)}
+document.getElementById('use').onclick=interact;document.getElementById('sound').onclick=()=>{if(soundOn)audioStop();else audioStart()};
+document.getElementById('light').onclick=()=>{if(bat>0){flash=!flash;say(flash?'Гар чийдэн аслаа':'Гар чийдэн унтарлаа',1000)}};
+document.getElementById('run').onpointerdown=()=>sprinting=true;document.getElementById('run').onpointerup=()=>sprinting=false;document.getElementById('run').onpointercancel=()=>sprinting=false;
+document.getElementById('crouch').onclick=()=>{crouched=!crouched;say(crouched?'Бөхийлөө. Чимээ багасна.':'Бослоо.',1000)};
+document.getElementById('hide').onclick=()=>{hidden=!hidden;say(hidden?'Нуугдлаа.':'Нуугдсан газраас гарлаа.',1000)};
+document.getElementById('mapbtn').onclick=()=>showMap=!showMap;
+
+let introTimer=null,introIndex=0,introStart=0;
+function introSound(scene){
+ if(!soundOn||!audioCtx)return;
+ if(scene===1){tone(180,.7,.018,'sine');}
+ if(scene===2){tone(72,1.2,.05,'sawtooth');setTimeout(()=>tone(48,.7,.035,'triangle'),500)}
+ if(scene===3){tone(34,1.8,.045,'sine');setTimeout(()=>tone(680,.18,.018,'sine'),650)}
+ if(scene===4){tone(42,1.4,.04,'sine');}
+}
+function showShot(i){
+ introIndex=i;
+ document.querySelectorAll('#cinema .shot').forEach((el,n)=>el.classList.toggle('active',n===i));
+ document.getElementById('introProgress').style.width=((i+1)/4*100)+'%';
+ introSound(i+1);
+}
+function playIntro(){
+ document.getElementById('screen').style.display='none';
+ const c=document.getElementById('cinema');c.style.display='block';
+ if(!soundOn)audioStart();
+ showShot(0);
+ const durations=[4800,5000,5200,5400];
+ let elapsed=0;
+ function next(){if(introIndex<3){elapsed+=durations[introIndex];showShot(introIndex+1);introTimer=setTimeout(next,durations[introIndex+1]||5400)}}
+ introTimer=setTimeout(next,durations[0]);
+}
+function finishIntro(){clearTimeout(introTimer);document.getElementById('cinema').style.display='none';reset()}
+document.getElementById('start').onclick=playIntro;
+document.getElementById('skipIntro').onclick=finishIntro;
+document.getElementById('beginGame').onclick=finishIntro;
+document.getElementById('restart').onclick=reset;
+
+let last=0;
+function update(dt){if(!started)return;let f=-joy.y,side=joy.x,speed=(sprinting?3.0:crouched?1.0:1.75)*dt,fx=Math.cos(p.a),fy=Math.sin(p.a);let nx=p.x+(f*fx+side*Math.cos(p.a+Math.PI/2))*speed,ny=p.y+(f*fy+side*Math.sin(p.a+Math.PI/2))*speed;if(!wall(nx,p.y))p.x=nx;if(!wall(p.x,ny))p.y=ny;
+if(Math.abs(f)+Math.abs(side)>.15&&performance.now()-lastStep>(sprinting?260:470)){soundEvent('step');lastStep=performance.now()}
+if(flash&&bat>0){bat=Math.max(0,bat-dt*(sprinting?.65:.22));document.getElementById('battery').textContent=Math.ceil(bat);if(!bat){flash=false;say('Гэрлийн цэнэг дууслаа!',2000)}}
+if(enemy.active&&!hidden){let dx=p.x-enemy.x,dy=p.y-enemy.y,d=Math.hypot(dx,dy);if(d<6&&performance.now()-lastCreak>5000){soundEvent('near');lastCreak=performance.now()}if(d>1.1){let s=(crouched?.28:.58)*dt,ex=enemy.x+dx/d*s,ey=enemy.y+dy/d*s;if(!wall(ex,enemy.y))enemy.x=ex;if(!wall(enemy.x,ey))enemy.y=ey}else{started=false;document.getElementById('end').style.display='flex';document.querySelector('#end h1').textContent='FOUND IN THE DARK';document.querySelector('#end p').textContent='Ойн сүүдэр чамайг оллоо. Дахин оролдоорой.'}}
+if(noticeT>0){noticeT-=dt*1000;if(noticeT<=0)document.getElementById('prompt').style.opacity=0}}
+function loop(t){let dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+})();
+</script></body></html>
